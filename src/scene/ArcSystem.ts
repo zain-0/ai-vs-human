@@ -108,6 +108,13 @@ export class ArcSystem implements Disposable {
     (this as unknown as { rng: RngFn }).rng = rng;
   }
 
+  /** Apply arc palette colors to all pooled arc layers. */
+  setPalette(arcCoreHex: string, arcGlowHex: string): void {
+    for (const arc of this.pool) {
+      arc.setPalette(arcCoreHex, arcGlowHex);
+    }
+  }
+
   private spawnArc(arc: Arc, now: number): void {
     randomPointOnSphere(this.rng, this.sphereRadius * this.endpointShell, this._endTuple);
     this._endVec

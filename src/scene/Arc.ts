@@ -121,6 +121,19 @@ export class Arc implements Disposable {
     return this.alive;
   }
 
+  /**
+   * Runtime palette update:
+   * - layer 0 (tight core stroke) uses arcCore
+   * - outer glow layers use arcGlow
+   */
+  setPalette(arcCoreHex: string, arcGlowHex: string): void {
+    for (let i = 0; i < this.uniforms.length; i++) {
+      const u = this.uniforms[i];
+      if (!u) continue;
+      u.uColor.value.set(i === 0 ? arcCoreHex : arcGlowHex);
+    }
+  }
+
   spawn(input: ArcSpawnInput, rng: RngFn): void {
     this.alive = true;
     this.birthTime = input.now;

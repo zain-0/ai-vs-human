@@ -1,57 +1,59 @@
 /**
- * Central core — stacked sprites that form the bright off-center hotspot.
+ * Central core — stacked billboards forming the bright hotspot at the orb center.
  *
- * Three layers, additive, all on the bloom layer. The reference image shows
- * the core slightly above + left of the sphere center, so we mount the
- * group at a small offset.
- *
- *   Layer 0 (smallest): tight hot-white hotspot
- *   Layer 1 (mid): pink/violet halo, ~3x the radius
- *   Layer 2 (outer): soft violet bloom, ~7x the radius
- *
- * Each sprite shares the same TSL graph but with different scale + uniform
- * tuning so we get a proper light-falloff stack without having to
- * implement a volumetric solution.
+ * Originally implemented with SpriteNodeMaterial; several WebGPU backends failed
+ * to draw those sprites while Points/Mesh arcs rendered fine. We now use standard
+ * PlaneGeometry meshes + NodeMaterial + per-frame billboard alignment against the
+ * active camera so `coreHot` / `coreMid` always show up.
  */
 
 import {
   AdditiveBlending,
+  DoubleSide,
   Group,
-  Sprite,
+  Mesh,
+  PlaneGeometry,
+  Quaternion,
   Vector3,
 } from 'three';
-import { SpriteNodeMaterial } from 'three/webgpu';
+import { NodeMaterial } from 'three/webgpu';
 
 import { coreColorNode, makeCoreUniforms, type CoreUniforms } from '../shaders/core.tsl';
 import { BLOOM_LAYER } from './layers';
 import type { Disposable } from '../core/Lifecycle';
 
+const _qa = new Quaternion();
+
 export interface CoreOptions {
   hotHex: string;
   midHex: string;
-  /** Sphere radius — the core is positioned/scaled relative to this. */
+  /** Sphere radius — scales billboard sizes relative to shell radius. */
   sphereRadius: number;
-  /** Local-space offset of the core inside the sphere (small). */
+  /** Local-space offset of the core inside the sphere. */
   offset?: Vector3;
 }
 
 interface CoreLayer {
-  sprite: Sprite;
-  material: SpriteNodeMaterial;
+  mesh: Mesh;
+  material: NodeMaterial;
   uniforms: CoreUniforms;
 }
 
 export class Core implements Disposable {
   readonly group: Group;
   private readonly layers: CoreLayer[] = [];
+  /** Shared unit quad — three stacked meshes reference one geometry. */
+  private readonly geometry: PlaneGeometry;
 
   constructor(options: CoreOptions) {
     const { hotHex, midHex, sphereRadius, offset } = options;
-    const off = offset ?? new Vector3(-0.08, 0.18, 0.0);
+    const off = offset ?? new Vector3(0, 0, 0);
 
     this.group = new Group();
     this.group.name = 'Core';
     this.group.position.copy(off).multiplyScalar(sphereRadius);
+
+    this.geometry = new PlaneGeometry(1, 1);
 
     const layerSpecs: Array<{
       scale: number;
@@ -60,9 +62,9 @@ export class Core implements Disposable {
       intensity: number;
       pulseAmp: number;
     }> = [
-      { scale: 0.18, hotRadius: 0.04, haloFalloff: 1.2, intensity: 1.4, pulseAmp: 1.0 },
-      { scale: 0.45, hotRadius: 0.18, haloFalloff: 2.5, intensity: 0.7, pulseAmp: 0.6 },
-      { scale: 1.05, hotRadius: 0.5, haloFalloff: 3.5, intensity: 0.35, pulseAmp: 0.3 },
+      { scale: 0.22, hotRadius: 0.04, haloFalloff: 1.2, intensity: 1.4, pulseAmp: 1.0 },
+      { scale: 0.52, hotRadius: 0.18, haloFalloff: 2.5, intensity: 0.7, pulseAmp: 0.6 },
+      { scale: 1.15, hotRadius: 0.5, haloFalloff: 3.5, intensity: 0.35, pulseAmp: 0.3 },
     ];
 
     for (const spec of layerSpecs) {
@@ -72,20 +74,32 @@ export class Core implements Disposable {
       uniforms.uIntensity.value = spec.intensity;
       uniforms.uPulseAmp.value = spec.pulseAmp;
 
-      const material = new SpriteNodeMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-      });
+      const material = new NodeMaterial();
+      material.transparent = true;
+      material.depthWrite = false;
+      material.depthTest = false;
+      material.blending = AdditiveBlending;
+      material.side = DoubleSide;
       material.colorNode = coreColorNode(uniforms);
 
-      const sprite = new Sprite(material);
-      sprite.scale.setScalar(spec.scale * sphereRadius);
-      sprite.layers.set(BLOOM_LAYER);
-      this.group.add(sprite);
+      const mesh = new Mesh(this.geometry, material);
+      mesh.scale.setScalar(spec.scale * sphereRadius);
+      mesh.layers.set(BLOOM_LAYER);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 50 + this.layers.length;
+      this.group.add(mesh);
 
-      this.layers.push({ sprite, material, uniforms });
+      this.layers.push({ mesh, material, uniforms });
     }
+  }
+
+  /**
+   * Face the camera while staying parented under the rotating sphere root.
+   * `parentWorldQuaternion` should be `root.getWorldQuaternion(...)`.
+   */
+  alignBillboard(parentWorldQuaternion: Quaternion, cameraWorldQuaternion: Quaternion): void {
+    _qa.copy(parentWorldQuaternion).invert().multiply(cameraWorldQuaternion);
+    this.group.quaternion.copy(_qa);
   }
 
   setPalette(hotHex: string, midHex: string): void {
@@ -114,6 +128,7 @@ export class Core implements Disposable {
   }
 
   dispose(): void {
+    this.geometry.dispose();
     for (const l of this.layers) {
       l.material.dispose();
     }

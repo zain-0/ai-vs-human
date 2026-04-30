@@ -30,7 +30,7 @@
 import { Vector2, type Scene, type Camera } from 'three';
 import { pass } from 'three/tsl';
 import { RenderPipeline, type WebGPURenderer } from 'three/webgpu';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import BloomNode, { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 
@@ -52,6 +52,7 @@ export class PostPipeline implements Disposable {
   readonly uniforms: PostPipelineUniforms;
   /** Reference to the scene pass so SphereScene can wire MRT later if needed. */
   readonly scenePass: TslNode;
+  private readonly bloomEffect: BloomNode;
 
   constructor(
     renderer: WebGPURenderer,
@@ -73,16 +74,16 @@ export class PostPipeline implements Disposable {
 
     const sceneColor: TslNode = scenePass.getTextureNode();
 
-    // Bloom takes a TextureNode + numeric/Node parameters. Bloom internally
-    // calls .threshold and similar helpers on its inputs, so we pass them
-    // as UniformNode handles (not raw numbers) — the inputs need a
-    // `.bloomMutable` accessor that the addon expects.
-    const bloomNode: TslNode = bloom(
+    // Important: BloomNode expects numbers here and creates its own internal
+    // uniforms. Passing our own UniformNode objects breaks runtime tweaking
+    // from the debug GUI (it wraps the node object, not the numeric value).
+    this.bloomEffect = bloom(
       sceneColor,
-      uniforms.uBloomStrength as unknown as Parameters<typeof bloom>[1],
-      uniforms.uBloomRadius as unknown as Parameters<typeof bloom>[2],
-      uniforms.uBloomThreshold as unknown as Parameters<typeof bloom>[3],
-    ) as unknown as TslNode;
+      cfg.bloomStrength,
+      cfg.bloomRadius,
+      cfg.bloomThreshold,
+    ) as unknown as BloomNode;
+    const bloomNode: TslNode = this.bloomEffect as unknown as TslNode;
 
     let composite: TslNode = sceneColor;
 
@@ -128,6 +129,9 @@ export class PostPipeline implements Disposable {
     this.uniforms.uBloomStrength.value = strength;
     this.uniforms.uBloomRadius.value = radius;
     this.uniforms.uBloomThreshold.value = threshold;
+    this.bloomEffect.strength.value = strength;
+    this.bloomEffect.radius.value = radius;
+    this.bloomEffect.threshold.value = threshold;
   }
 
   /** Toggle the chromatic aberration intensity (0 = effectively off). */

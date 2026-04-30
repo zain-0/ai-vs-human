@@ -25,7 +25,13 @@ async function bootstrap(): Promise<void> {
   }
 
   const params = new URLSearchParams(window.location.search);
-  const debug = params.has('debug');
+  /** True for ?debug, ?debug=1, ?debug=true; false for ?debug=0 / false / no */
+  const debugRaw = params.get('debug');
+  const debug =
+    debugRaw !== null &&
+    debugRaw !== '0' &&
+    debugRaw.toLowerCase() !== 'false' &&
+    debugRaw.toLowerCase() !== 'no';
   const ambient = params.get('mode') === 'ambient';
   const tierParam = params.get('tier');
   const validTiers = new Set(['low', 'medium', 'high', 'auto']);

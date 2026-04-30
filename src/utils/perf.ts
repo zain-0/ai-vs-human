@@ -45,7 +45,12 @@ export async function attachStats(
 ): Promise<StatsHandle | null> {
   try {
     const mod = await import('./perf-stats');
-    return mod.createStats(renderer, parent);
+    try {
+      return mod.createStats(renderer, parent);
+    } catch (e) {
+      console.warn('[perf] stats-gl attach failed', e);
+      return null;
+    }
   } catch (e) {
     console.warn('[perf] failed to load stats-gl', e);
     return null;

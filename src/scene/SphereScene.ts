@@ -17,6 +17,7 @@
 import {
   Group,
   PerspectiveCamera,
+  Quaternion,
   Scene,
   Vector3,
 } from 'three';
@@ -66,6 +67,10 @@ export class SphereScene implements Disposable {
 
   private readonly pointerHandler: (e: PointerEvent) => void;
   private readonly leaveHandler: () => void;
+
+  /** Scratch: world rotation of `root` / camera for core billboards. */
+  private readonly _rootWorldQ = new Quaternion();
+  private readonly _cameraWorldQ = new Quaternion();
 
   constructor(options: SphereSceneOptions) {
     const { config, palette, rotation, reactToPointer, mode, rng, registry } = options;
@@ -118,7 +123,10 @@ export class SphereScene implements Disposable {
       this.particles.setBreatheAmplitude(0);
     }
 
-    const coreOffset = new Vector3(-0.08, 0.18, 0.0);
+    // Keep the core centered so it is always visually obvious.
+    // The previous off-center offset matched one reference still, but users
+    // read the effect as "missing core" when lightning and particles dominate.
+    const coreOffset = new Vector3(0, 0, 0);
     this.core = registry.register(
       new Core({
         hotHex: palette.coreHot,
@@ -127,12 +135,12 @@ export class SphereScene implements Disposable {
         offset: coreOffset,
       }),
     );
-    // TEMP isolate
-    // this.root.add(this.core.group);
+    this.root.add(this.core.group);
 
     if (this.reducedMotion) {
       this.core.setPulseAmplitude(0);
     }
+    this.core.setIntensity(1.35);
 
     if (mode === 'ambient') {
       this.arcs = null;
@@ -146,9 +154,8 @@ export class SphereScene implements Disposable {
           rng,
         }),
       );
-      // TEMP: skip adding arc meshes to root to isolate any TSL issues
-      void arcSystem;
-      this.arcs = null;
+      this.root.add(arcSystem.group);
+      this.arcs = arcSystem;
     }
 
     this.pointerHandler = (e: PointerEvent): void => {
@@ -205,11 +212,18 @@ export class SphereScene implements Disposable {
     }
 
     this.arcs?.update(now);
+
+    // Billboard the core planes toward the camera (reliable vs SpriteNodeMaterial).
+    this.root.updateMatrixWorld(true);
+    this.root.getWorldQuaternion(this._rootWorldQ);
+    this.camera.getWorldQuaternion(this._cameraWorldQ);
+    this.core.alignBillboard(this._rootWorldQ, this._cameraWorldQ);
   }
 
   setPalette(palette: Palette): void {
     this.particles.setPalette(palette.particleInner, palette.particleOuter);
     this.core.setPalette(palette.coreHot, palette.coreMid);
+    this.arcs?.setPalette(palette.arcCore, palette.arcGlow);
   }
 
   setRotation(rotation: RotationOptions): void {

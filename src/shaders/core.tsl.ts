@@ -7,8 +7,8 @@
  * Modulated by a slow pulse so the core "breathes". Driven by `time` and
  * `uPulseAmp` so reduced-motion mode can freeze it.
  *
- * The geometry is a unit-quad sprite that always faces the camera. We use
- * `SpriteNodeMaterial` (Sprite primitive) which handles billboarding for us.
+ * Used with a unit `PlaneGeometry` mesh; CPU-side billboarding keeps the quad
+ * facing the camera while Points/Arcs stay unchanged.
  */
 
 import { Fn, time, uv } from 'three/tsl';
@@ -60,7 +60,8 @@ export function makeCoreUniforms(hotHex: string, midHex: string): CoreUniforms {
  */
 export function coreColorNode(u: CoreUniforms): TslNode {
   return Fn(() => {
-    const centered: TslNode = (uv as TslNode).sub(0.5).mul(2.0);
+    // Use explicit float nodes — Mesh NodeMaterial rejects raw JS numbers on .sub().
+    const centered: TslNode = uv().sub(float(0.5)).mul(float(2.0));
     const r: TslNode = length(centered);
 
     const pulse: TslNode = cos(time.mul(1.4)).mul(0.5).add(0.5);
