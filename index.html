@@ -7,8 +7,11 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="WebGPU-first energy sphere — particles, arcs, selective bloom."
+      content="WebGPU-first energy sphere — particles, arcs, selective bloom, all on a single
+      canvas. Standalone demo."
     />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%23ff5ce0'/%3E%3Cstop offset='40%25' stop-color='%236a3fff'/%3E%3Cstop offset='100%25' stop-color='%23000'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ccircle cx='32' cy='32' r='22' fill='url(%23g)'/%3E%3C/svg%3E" />
     <title>Energy Sphere</title>
     <style>
       :root {
@@ -56,6 +59,33 @@
         outline: none;
       }
 
+      /*
+       * Pre-WebGL boot fallback: a soft radial gradient rendered with pure
+       * CSS. Sits behind the canvas until the renderer paints its first
+       * frame; canvas opaque background then covers it. Avoids a black flash
+       * and gives a hint of the final visual identity.
+       */
+      #boot-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            circle at 50% 50%,
+            color-mix(in srgb, var(--core-mid) 18%, transparent) 0%,
+            color-mix(in srgb, var(--particle-outer) 8%, transparent) 30%,
+            transparent 60%
+          ),
+          var(--bg);
+        opacity: 1;
+        transition: opacity 600ms ease-out;
+      }
+
+      .booted #boot-bg {
+        opacity: 0;
+      }
+
       .sr-only {
         position: absolute;
         width: 1px;
@@ -68,16 +98,44 @@
         border: 0;
       }
 
+      noscript .ns {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        text-align: center;
+        background: var(--bg);
+        color: #fff;
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         :root {
           --motion-scale: 0;
+        }
+
+        #boot-bg {
+          transition: none;
         }
       }
     </style>
   </head>
   <body>
+    <div id="boot-bg" aria-hidden="true"></div>
     <main id="canvas-mount" aria-label="Animated energy sphere visualization" role="img"></main>
     <h1 class="sr-only">Energy Sphere</h1>
+    <noscript>
+      <div class="ns">
+        <div>
+          <strong>JavaScript is required.</strong>
+          <br />
+          This demo renders a real-time WebGL/WebGPU energy sphere and cannot run without
+          scripting enabled.
+        </div>
+      </div>
+    </noscript>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>

@@ -10,16 +10,16 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
-    minify: 'esbuild',
     cssCodeSplit: true,
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three'],
+        manualChunks(id) {
+          if (id.includes('node_modules/three/')) return 'three';
+          return undefined;
         },
       },
     },
-    chunkSizeWarningLimit: 600,
   },
   server: {
     host: true,
@@ -29,9 +29,5 @@ export default defineConfig({
   preview: {
     host: true,
     port: 4173,
-  },
-  esbuild: {
-    legalComments: 'none',
-    target: 'es2022',
   },
 });

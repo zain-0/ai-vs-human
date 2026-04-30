@@ -15,7 +15,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual:update": "playwright test --update-snapshots",
+    "perf": "node scripts/perf-budget.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "lil-gui": "^0.21.0",
