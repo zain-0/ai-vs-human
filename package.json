@@ -1,0 +1,39 @@
+{
+  "name": "energy-sphere",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "WebGL/WebGPU energy sphere visualization with selective bloom, GPU-resident particles, and parametric arc tubes.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,html,css,json}\" \"tests/**/*.ts\" \"*.{ts,html,css,md,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,html,css,json}\" \"tests/**/*.ts\" \"*.{ts,html,css,md,json}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots"
+  },
+  "dependencies": {
+    "lil-gui": "^0.21.0",
+    "stats-gl": "^4.1.0",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.59.1",
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.184.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.17.0",
+    "happy-dom": "^16.0.0",
+    "prettier": "^3.4.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.10",
+    "vitest": "^4.1.5"
+  }
+}

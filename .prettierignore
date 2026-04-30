@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+*.min.js
+*.min.css
+package-lock.json
+pnpm-lock.yaml
+yarn.lock

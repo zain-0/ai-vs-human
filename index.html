@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="WebGPU-first energy sphere — particles, arcs, selective bloom."
+    />
+    <title>Energy Sphere</title>
+    <style>
+      :root {
+        --bg: #000000;
+        --particle-inner: #00d4ff;
+        --particle-outer: #6a3fff;
+        --core-hot: #ffffff;
+        --core-mid: #ff5ce0;
+        --arc-core: #ffffff;
+        --arc-glow: #5a3fff;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        color: #fff;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        overscroll-behavior: none;
+        overflow: hidden;
+      }
+
+      #canvas-mount {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        background: var(--bg);
+      }
+
+      #canvas-mount canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        outline: none;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --motion-scale: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="canvas-mount" aria-label="Animated energy sphere visualization" role="img"></main>
+    <h1 class="sr-only">Energy Sphere</h1>
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
